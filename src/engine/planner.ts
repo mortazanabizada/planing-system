@@ -15,6 +15,15 @@ const templates: Record<string, Array<{ title: string; duration: number; result:
 const timeToMinutes = (time: string) => { const [h, m] = time.split(':').map(Number); return h * 60 + m }
 const periodAt = (minutes: number): DayPeriod => minutes < 720 ? 'morning' : minutes < 1020 ? 'afternoon' : 'evening'
 
+interface PlanCandidate {
+  title: string
+  duration: number
+  result: string
+  goalId: string
+  score: number
+  original?: Task
+}
+
 export function taskScore(goalId: string, data: AppData, date: string, priority: Priority = 'medium') {
   const goal = data.goals.find(g => g.id === goalId)
   if (!goal) return 0
@@ -31,17 +40,17 @@ export function generatePlan(data: AppData, date: string): Task[] {
   const end = timeToMinutes(data.settings.workEnd)
   const budget = Math.floor((end - start) * data.settings.dailyCapacity / 100)
   const unfinished = data.tasks.filter(t => t.status === 'planned' && t.date < date && t.postponements < 3).slice(0, 2)
-  const candidates = data.goals.filter(g => g.active).flatMap(g => (templates[g.id] ?? []).slice(0, 1).map(t => ({ ...t, goalId: g.id, score: taskScore(g.id, data, date, g.id === 'german' ? 'high' : 'medium') })))
+  const candidates: PlanCandidate[] = data.goals.filter(g => g.active).flatMap(g => (templates[g.id] ?? []).slice(0, 1).map(t => ({ ...t, goalId: g.id, score: taskScore(g.id, data, date, g.id === 'german' ? 'high' : 'medium') })))
     .sort((a, b) => b.score - a.score)
   let cursor = start; let used = 0
   const planned: Task[] = []
-  const source = [...unfinished.map(t => ({ title: t.title, duration: t.duration, result: t.expectedResult, goalId: t.goalId, score: taskScore(t.goalId, data, date, t.priority), original: t })), ...candidates]
+  const source: PlanCandidate[] = [...unfinished.map(t => ({ title: t.title, duration: t.duration, result: t.expectedResult, goalId: t.goalId, score: taskScore(t.goalId, data, date, t.priority), original: t })), ...candidates]
   for (const item of source) {
     if (used + item.duration + data.settings.bufferMinutes > budget || cursor + item.duration > end) continue
     const startTime = `${String(Math.floor(cursor / 60)).padStart(2, '0')}:${String(cursor % 60).padStart(2, '0')}`
     const finish = cursor + item.duration
     const endTime = `${String(Math.floor(finish / 60) % 24).padStart(2, '0')}:${String(finish % 60).padStart(2, '0')}`
-    planned.push({ id: crypto.randomUUID(), title: item.title, description: 'Generated from your goals and current priorities.', goalId: item.goalId, date, period: periodAt(cursor), startTime, endTime, duration: item.duration, priority: item.goalId === 'german' ? 'high' : 'medium', expectedResult: item.result, status: 'planned', actualMinutes: 0, notes: '', outcome: '', difficulty: 0, postponements: 'original' in item ? item.original.postponements + 1 : 0, createdAt: new Date().toISOString() })
+    planned.push({ id: crypto.randomUUID(), title: item.title, description: 'Generated from your goals and current priorities.', goalId: item.goalId, date, period: periodAt(cursor), startTime, endTime, duration: item.duration, priority: item.goalId === 'german' ? 'high' : 'medium', expectedResult: item.result, status: 'planned', actualMinutes: 0, notes: '', outcome: '', difficulty: 0, postponements: item.original ? item.original.postponements + 1 : 0, createdAt: new Date().toISOString() })
     cursor += item.duration + data.settings.bufferMinutes; used += item.duration + data.settings.bufferMinutes
     if (planned.length >= 6) break
   }

@@ -1,11 +1,11 @@
-import { BarChart3, CalendarDays, CheckSquare, Compass, Dumbbell, Goals, LayoutDashboard, Menu, Moon, Settings, Sun, X } from 'lucide-react'
+import { BarChart3, CalendarDays, CheckSquare, Compass, Dumbbell, Goal, LayoutDashboard, Menu, Moon, Settings, Sun, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { AppData } from '../types'
 
 export type Page = 'dashboard' | 'today' | 'calendar' | 'goals' | 'modules' | 'analytics' | 'settings'
 const links: Array<{ id: Page; label: string; icon: typeof Compass }> = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }, { id: 'today', label: 'Today', icon: CheckSquare },
-  { id: 'calendar', label: 'Calendar', icon: CalendarDays }, { id: 'goals', label: 'Goals & strategy', icon: Goals },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays }, { id: 'goals', label: 'Goals & strategy', icon: Goal },
   { id: 'modules', label: 'Development areas', icon: Dumbbell }, { id: 'analytics', label: 'Reports', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
